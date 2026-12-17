@@ -13,6 +13,11 @@ OUTPUT_DIR = Path(__file__).parent.parent / "output"
 
 BOT_LOGINS = {"pre-commit-ci", "snyk-bot", "jupyterhub-bot", "dependabot"}
 
+# Accounts that post automated reviews but are ordinary GitHub users, so GitHub doesn't
+# mark them as bots. Their reviews don't count in PRs reviewed (metric 12); PRs they
+# open still count everywhere. Lower-case.
+REVIEW_BOT_LOGINS = {"mttrbrts-agent"}
+
 def is_bot(login: str | None) -> bool:
     if login is None:
         return True

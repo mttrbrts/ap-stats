@@ -29,7 +29,9 @@ dashed, and the prior year is compared over the same days.
 
 For metric 12, a maintainer is an active maintainer in the TSC's
 [maintainer registry](https://github.com/accordproject/technical-steering-committee/blob/main/maintainers.yaml),
-and anyone else who isn't a bot is a contributor. If the registry can't be read, GitHub's author association (owner, member, collaborator)
+and anyone else who isn't a bot is a contributor. Reviews by automated reviewers
+on ordinary accounts, listed in `REVIEW_BOT_LOGINS` in `analyze/common.py` (currently
+`mttrbrts-agent`), aren't counted. If the registry can't be read, GitHub's author association (owner, member, collaborator)
 is used instead. The PR author mix (metric 6) still uses the author association.
 
 ## How it works

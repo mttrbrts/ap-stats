@@ -7,8 +7,8 @@ a bot is a contributor. If the registry can't be read, GitHub's author associati
 used instead.
 
 "PRs reviewed" counts each reviewer once per PR, in the month of their first review,
-however many times they reviewed it. Reviews of your own PR and bots' reviews don't
-count. Only the first 20 reviews of each PR are fetched, so very long review threads
+however many times they reviewed it. Reviews of your own PR don't count, and nor do
+reviews by bots or by the automated reviewers in REVIEW_BOT_LOGINS (common.py). Only the first 20 reviews of each PR are fetched, so very long review threads
 may be undercounted.
 
 Also counts PRs opened by contributors, and lists the top reviewers. The last month is
@@ -76,6 +76,8 @@ def main():
                 login = (actor or {}).get("login")
                 if is_bot_actor(actor) or not login or not review.get("createdAt"):
                     continue
+                if login.lower() in REVIEW_BOT_LOGINS:
+                    continue  # an automated reviewer on an ordinary account
                 if login.lower() == author_login.lower():
                     continue
                 at = parse_dt(review["createdAt"])

@@ -940,7 +940,7 @@ def make_slide_12(report):
   }});
 }})();
 </script>
-<div class="stat-footnote">Maintainers are the active maintainers in {source}; everyone else is a contributor. Bots don't count.
+<div class="stat-footnote">Maintainers are the active maintainers in {source}; everyone else is a contributor. Bots and the agent account mttrbrts-agent don't count.
 Each reviewer counts once per PR, in the month of their first review; reviewing your own PR doesn't count.
 "PRs opened" counts contributors' PRs only.</div>
 {partial_note(report, "bars")}
