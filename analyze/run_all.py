@@ -240,7 +240,7 @@ def render_q12(data):
     top = q.get("top_reviewers", [])
     if top:
         out += "\n\n" + _md_table(["Reviewer", "Role", "PRs reviewed", "PRs opened"],
-                                    [[t["login"], t["role"], t["reviews"], t["prs"] if t["role"] == "contributor" else "–"]
+                                    [[t["login"], t["role"], t["reviews"], t["prs"]]
                                      for t in top])
     return out
 
@@ -363,17 +363,17 @@ def write_report_md(merged):
     return out_path
 
 
-def maybe_run_presentation():
-    """Call generate_presentation.main() if the module exists."""
+def maybe_run_generator(name):
+    """Call main() of an HTML generator module if the module exists."""
     try:
-        mod = importlib.import_module("generate_presentation")
+        mod = importlib.import_module(name)
         if hasattr(mod, "main"):
-            print("\nRunning generate_presentation ...")
+            print(f"\nRunning {name} ...")
             mod.main()
     except ModuleNotFoundError:
         pass  # Not present — that's fine
     except Exception as exc:
-        print(f"WARNING: generate_presentation failed: {exc}", file=sys.stderr)
+        print(f"WARNING: {name} failed: {exc}", file=sys.stderr)
         import traceback
         traceback.print_exc()
 
@@ -389,7 +389,8 @@ def main():
     write_report_json(merged)
     write_report_md(merged)
 
-    maybe_run_presentation()
+    maybe_run_generator("generate_presentation")
+    maybe_run_generator("generate_people")
 
     print("\nDone.")
 

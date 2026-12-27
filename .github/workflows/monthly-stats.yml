@@ -51,6 +51,10 @@ jobs:
         run: |
           mkdir -p _site
           cp output/presentation.html _site/index.html
+          # Missing if metric 12 failed; publish the rest of the report anyway.
+          for f in people.html people.csv; do
+            if [ -f "output/$f" ]; then cp "output/$f" _site/; fi
+          done
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

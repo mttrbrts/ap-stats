@@ -883,7 +883,7 @@ def make_slide_12(report):
     c_style = bar_colours(cur, "rgba(63,185,80,0.8)", "rgba(63,185,80,0.35)")
     rows_html = "".join(
         f'<tr><td>{t["login"]}</td><td>{t["role"]}</td><td>{t["reviews"]}</td>'
-        f'<td>{t["prs"] if t["role"] == "contributor" else "–"}</td></tr>'
+        f'<td>{t["prs"]}</td></tr>'
         for t in top
     ) or '<tr><td colspan="4">No reviews</td></tr>'
 
@@ -909,6 +909,8 @@ def make_slide_12(report):
       </tr></thead>
       <tbody>{rows_html}</tbody>
     </table>
+    <!-- Above the click zones (z-index 50), or the click would change slide. -->
+    <a href="people.html" style="position:relative;z-index:60;display:inline-block;margin-top:0.75rem;color:{COLORS["blue"]}">Full list ({len(q.get("people", []))} accounts) →</a>
   </div>
 </div>
 <script>
@@ -941,8 +943,7 @@ def make_slide_12(report):
 }})();
 </script>
 <div class="stat-footnote">Maintainers are the active maintainers in {source}; everyone else is a contributor. Bots and the agent account mttrbrts-agent don't count.
-Each reviewer counts once per PR, in the month of their first review; reviewing your own PR doesn't count.
-"PRs opened" counts contributors' PRs only.</div>
+Each reviewer counts once per PR, in the month of their first review; reviewing your own PR doesn't count.</div>
 {partial_note(report, "bars")}
 """
     return slide_wrapper(12, title, "Across all Accord Project repositories · by maintainers and contributors · current vs prior year", content)

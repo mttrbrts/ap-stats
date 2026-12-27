@@ -13,7 +13,13 @@ may be undercounted.
 
 Also counts PRs opened by contributors, and lists the top reviewers. The last month is
 the current one, to date; the prior year covers the same days.
+
+Everyone who opened or reviewed a PR in the current window is listed, with their totals,
+in the output's "people" and in output/people.csv. Accounts in REVIEW_BOT_LOGINS are
+listed there with the role "agent" and their own review counts, which are in no other
+figure here.
 """
+import csv
 import json
 from collections import defaultdict
 from common import *
@@ -55,19 +61,28 @@ def main():
     # Per-person totals for the current window, keyed by lower-cased login.
     people = defaultdict(lambda: {"login": "", "role": "", "reviews": 0, "prs": 0})
 
+    def person_for(login: str, r: str) -> dict:
+        person = people[login.lower()]
+        person["login"] = login
+        if login.lower() in REVIEW_BOT_LOGINS:
+            r = "agent"
+        # GitHub's association varies by repo: a maintainer anywhere is a maintainer.
+        if person["role"] != "maintainer":
+            person["role"] = r
+        return person
+
     for repo_prs in all_prs.values():
         for pr in repo_prs:
             author = pr.get("author")
             author_login = (author or {}).get("login") or ""
 
-            if not is_bot_actor(author) and role(author_login, pr.get("authorAssociation")) == "contributor":
+            if not is_bot_actor(author):
+                r = role(author_login, pr.get("authorAssociation"))
                 w, month = window(parse_dt(pr["createdAt"]))
-                if w:
+                if w and r == "contributor":
                     prs[w][month] += 1
-                    if w == "current":
-                        person = people[author_login.lower()]
-                        person.update(login=author_login, role="contributor")
-                        person["prs"] += 1
+                if w == "current":
+                    person_for(author_login, r)["prs"] += 1
 
             # Each reviewer's first review of this PR.
             first: dict[str, tuple] = {}
@@ -76,8 +91,6 @@ def main():
                 login = (actor or {}).get("login")
                 if is_bot_actor(actor) or not login or not review.get("createdAt"):
                     continue
-                if login.lower() in REVIEW_BOT_LOGINS:
-                    continue  # an automated reviewer on an ordinary account
                 if login.lower() == author_login.lower():
                     continue
                 at = parse_dt(review["createdAt"])
@@ -88,13 +101,16 @@ def main():
                 w, month = window(at)
                 if not w:
                     continue
+                if login.lower() in REVIEW_BOT_LOGINS:
+                    # An automated reviewer on an ordinary account: only in the full list.
+                    if w == "current":
+                        person_for(login, "agent")["reviews"] += 1
+                    continue
                 r = role(login, association)
                 counts[w][r][month] += 1
                 reviewers[w][r].add(login.lower())
                 if w == "current":
-                    person = people[login.lower()]
-                    person.update(login=login, role=r)
-                    person["reviews"] += 1
+                    person_for(login, r)["reviews"] += 1
 
     def series(w):
         rows = []
@@ -123,8 +139,8 @@ def main():
         }
 
     current_rows, prior_rows = series("current"), series("prior")
-    top = sorted((p for p in people.values() if p["reviews"]),
-                 key=lambda p: (-p["reviews"], p["login"].lower()))[:TOP_N]
+    everyone = sorted(people.values(), key=lambda p: (-p["reviews"], -p["prs"], p["login"].lower()))
+    top = [p for p in everyone if p["reviews"] and p["role"] != "agent"][:TOP_N]
 
     output = {
         "q12_reviews": {
@@ -133,6 +149,7 @@ def main():
             "current_totals": totals(current_rows, "current"),
             "prior_totals": totals(prior_rows, "prior"),
             "top_reviewers": top,
+            "people": everyone,
             "maintainers_source": "registry" if maintainers is not None else "author_association",
             "window_start": cs.date().isoformat(),
             "window_end": ce.date().isoformat(),
@@ -146,6 +163,13 @@ def main():
     out_path.write_text(json.dumps(output, indent=2))
     q = output["q12_reviews"]
     print(f"Wrote {out_path}")
+
+    csv_path = OUTPUT_DIR / "people.csv"
+    with csv_path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["login", "role", "prs_reviewed", "prs_opened"])
+        writer.writerows([x["login"], x["role"], x["reviews"], x["prs"]] for x in everyone)
+    print(f"Wrote {csv_path} ({len(everyone)} accounts)")
     print(f"Maintainers from: {q['maintainers_source']}")
     print(f"\n  {'Month':<9}  {'Maint.':>6}  {'Contrib.':>8}  {'Total':>5}  {'Contrib. PRs':>12}  |  {'Total (prior)':>13}")
     for cur, pri in zip(current_rows, prior_rows):
